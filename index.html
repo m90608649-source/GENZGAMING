@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GenZ Gaming - Game Zone</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:'Segoe UI',Arial,sans-serif;background:#0f172a;color:#fff;min-height:100vh}
+        .app{max-width:1300px;margin:0 auto;padding:16px}
+        .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:12px}
+        .logo{display:flex;align-items:center;gap:12px}
+        .logo-img{width:60px;height:48px;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#6366f1,#8b5cf6);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;color:#fff}
+        .logo-img img{width:100%;height:100%;object-fit:cover}
+        .brand-name{font-size:18px;font-weight:700;background:linear-gradient(135deg,#6366f1,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+        .admin-btn{background:#334155;color:#fff;padding:10px 20px;border-radius:30px;border:none;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px}
+        .admin-btn:hover{background:#475569}
+        .tab-nav{display:flex;gap:8px;margin-bottom:16px;background:#1e293b;padding:6px;border-radius:14px;width:fit-content}
+        .nav-btn{padding:10px 28px;border:none;background:transparent;color:#94a3b8;font-weight:600;font-size:16px;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:8px;transition:all 0.2s}
+        .nav-btn.active{background:#6366f1;color:#fff}
+        .nav-btn i{font-size:18px}
+        .tab-content{display:none}
+        .tab-content.active{display:block}
+        .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:20px}
+        .stat-card{background:#1e293b;border-radius:18px;padding:18px;display:flex;align-items:center;gap:16px}
+        .stat-icon{width:56px;height:56px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:28px}
+        .stat-icon.blue{background:#6366f1}.stat-icon.orange{background:#f59e0b}.stat-icon.green{background:#10b981}.stat-icon.purple{background:#8b5cf6}
+        .stat-info p{color:#94a3b8;font-size:13px}.stat-info h3{font-size:24px;font-weight:700}
+        .main-grid{display:grid;grid-template-columns:1fr;gap:16px;margin-bottom:20px}
+        .panel{background:#1e293b;border-radius:18px;overflow:hidden}
+        .panel-header{padding:16px 20px;background:#0f172a;border-bottom:1px solid #334155;display:flex;justify-content:space-between;align-items:center}
+        .panel-header h2{font-size:18px;font-weight:600}
+        .panel-body{padding:16px;overflow-y:auto;overflow-x:hidden}
+        .active-sessions-panel .panel-body{max-height:600px}
+        .new-session-panel .panel-body{max-height:600px}
+        input,select{width:100%;padding:12px 14px;margin-bottom:10px;background:#0f172a;border:1px solid #334155;border-radius:12px;color:#fff;font-size:14px}
+        input:focus,select:focus{border-color:#6366f1;outline:none}
+        .price-preview{background:#10b98122;border:1px solid #10b98155;border-radius:12px;padding:12px;text-align:center;margin:12px 0}
+        .price-preview .amount{font-size:22px;font-weight:700;color:#10b981}
+        .btn-primary{width:100%;padding:14px;background:#6366f1;border:none;border-radius:12px;color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+        .btn-primary:hover{background:#5558e6}
+        .btn-danger{background:#ef4444;color:#fff;border:none;padding:10px 14px;border-radius:10px;font-size:13px;cursor:pointer;width:100%;margin-top:6px}
+        .btn-success{background:#10b981;color:#fff;border:none;padding:10px 14px;border-radius:10px;font-size:13px;cursor:pointer}
+        .btn-sm{padding:6px 10px;font-size:11px;border-radius:8px;cursor:pointer;border:none;font-weight:600;color:#fff}
+        .btn-orange{background:#f59e0b;color:#000}
+        .screen-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px;margin-bottom:15px}
+        .screen-chip{background:#1e293b;border-radius:12px;padding:12px 8px;text-align:center;cursor:pointer;transition:all 0.2s;border:1px solid #334155}
+        .screen-chip.free{background:#10b98122;border-color:#10b981}
+        .screen-chip.free:hover{background:#10b98144;transform:translateY(-2px)}
+        .screen-chip.occupied{background:#ef444422;border-color:#ef4444;cursor:pointer}
+        .screen-chip.occupied:hover{background:#ef444444;transform:translateY(-2px)}
+        .screen-chip .screen-icon{font-size:24px;margin-bottom:4px}
+        .screen-chip .screen-name{font-weight:700;font-size:13px;color:#fff}
+        .screen-chip .screen-status{font-size:10px;margin-top:4px}
+        .screen-chip.free .screen-status{color:#10b981}
+        .screen-chip.occupied .screen-status{color:#ef4444}
+        .session-item{background:#0f172a;border-radius:12px;padding:10px;margin-bottom:10px;cursor:pointer;transition:background 0.2s}
+        .session-item:hover{background:#1e293b}
+        .timer-display{font-family:'Courier New',monospace;font-size:28px;font-weight:700;text-align:center;margin:8px 0;color:#10b981;background:#1e293b;border-radius:10px;padding:8px;letter-spacing:1px;border:2px solid #10b981}
+        .btn-end{background:#ef4444;color:#fff;border:none;padding:10px;border-radius:10px;font-weight:600;cursor:pointer;width:100%;font-size:13px}
+        .btn-switch{background:#f59e0b;color:#000;border:none;padding:10px;border-radius:10px;font-weight:600;cursor:pointer;width:100%;font-size:13px;margin-top:6px}
+        .transaction-item{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#0f172a;border-radius:12px;margin-bottom:8px;gap:10px;flex-wrap:wrap}
+        .txn-left{flex:1;min-width:140px}
+        .txn-left b{font-size:15px}.txn-left small{font-size:12px;color:#94a3b8}
+        .txn-right{text-align:right}.txn-amount{font-size:18px;font-weight:700;color:#10b981}.txn-pending{color:#f59e0b!important}
+        .txn-actions{display:flex;gap:4px}
+        .modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:#000000e6;justify-content:center;align-items:center;z-index:1000}
+        .modal.active{display:flex}
+        .modal-content{background:#1e293b;border-radius:18px;width:95%;max-width:650px;max-height:85vh;overflow:auto}
+        .modal-header{display:flex;justify-content:space-between;padding:16px;border-bottom:1px solid #334155;font-size:18px;font-weight:600}
+        .close-btn{background:none;border:none;color:#fff;font-size:24px;cursor:pointer}
+        .modal-body{padding:16px}.modal-footer{padding:16px;border-top:1px solid #334155;display:flex;gap:10px}
+        .toast{position:fixed;bottom:20px;right:20px;background:#10b981;color:#fff;padding:14px 22px;border-radius:10px;font-weight:600;font-size:14px;z-index:2000;opacity:0;transition:0.3s}
+        .toast.show{opacity:1}.toast.error{background:#ef4444}
+        .tab-container{display:flex;gap:6px;margin-bottom:14px;background:#0f172a;padding:6px;border-radius:12px;flex-wrap:wrap}
+        .tab-btn{flex:1 1 auto;padding:8px 10px;background:transparent;border:none;color:#94a3b8;font-weight:600;cursor:pointer;border-radius:8px;font-size:12px;min-width:70px;white-space:nowrap}
+        .tab-btn.active{background:#6366f1;color:#fff}
+        .tab-content-inner{display:none}.tab-content-inner.active{display:block}
+        .list-item{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:#1e293b;border-radius:10px;margin-bottom:6px;font-size:13px}
+        .add-form{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+        .add-form input{flex:1;min-width:60px}
+        .icon-btn{background:none;border:none;color:#ef4444;cursor:pointer;font-size:16px;padding:4px}
+        .icon-btn-paid{background:none;border:none;color:#10b981;cursor:pointer;font-size:16px;margin-right:6px}
+        .status-filter{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+        .status-filter-btn{padding:6px 14px;background:#334155;border:none;border-radius:20px;color:#fff;cursor:pointer;font-size:11px;font-weight:600}
+        .status-filter-btn.active{background:#6366f1}
+        .export-btn{background:#10b981;color:#fff;border:none;padding:6px 14px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer}
+        .export-btn.pdf{background:#ef4444}
+        hr{margin:14px 0;border-color:#334155}
+        .bill-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #334155;font-size:13px}
+        .bill-total{display:flex;justify-content:space-between;padding:12px 0 0;margin-top:10px;border-top:2px solid #334155;font-size:22px;font-weight:700;color:#10b981}
+        .payment-status{display:flex;gap:18px;margin:12px 0;padding:12px;background:#0f172a;border-radius:12px;flex-wrap:wrap}
+        .payment-status label{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px}
+        .settings-section{background:#0f172a;border-radius:14px;padding:16px;margin-bottom:12px}
+        .rate-console-block{background:#0f172a;border-radius:12px;padding:14px;margin-bottom:12px}
+        .rate-console-block h5{color:#6366f1;margin-bottom:10px;font-size:16px}
+        .rate-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+        .rate-row input{width:100px;padding:8px;background:#1e293b;border:1px solid #334155;border-radius:8px;color:#fff;font-size:13px}
+        .add-player-row{display:flex;gap:10px;align-items:center;margin-top:12px}
+        .add-player-row input{width:100px;padding:8px;background:#1e293b;border:1px solid #334155;border-radius:8px;color:#fff;font-size:13px}
+        .pending-badge{background:#f59e0b;color:#000;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:700;margin-left:6px}
+        .paid-badge{background:#10b981;color:#fff;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:700;margin-left:6px}
+        .gpay-badge{background:#4285f4;color:#fff;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:700;margin-left:6px}
+        .multi-snack-list{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+        .snack-chip-select{background:#334155;padding:6px 12px;border-radius:20px;cursor:pointer;font-size:11px;border:1px solid transparent;transition:all 0.2s}
+        .snack-chip-select.selected{background:#6366f1;border-color:#fff}
+        .controller-chip{background:#334155;padding:6px 12px;border-radius:20px;cursor:pointer;font-size:11px;border:1px solid transparent;transition:all 0.2s;display:inline-flex;align-items:center;gap:4px}
+        .controller-chip.selected{background:#6366f1;border-color:#fff}
+        .graph-controls{display:flex;gap:8px;margin-bottom:14px}
+        .graph-btn{background:#334155;border:none;color:#fff;padding:8px 16px;border-radius:20px;cursor:pointer;font-size:12px}
+        .graph-btn.active{background:#6366f1}
+        .chart-container{background:#0f172a;border-radius:12px;padding:18px;margin-bottom:16px}
+        .collection-total{background:#10b98122;border:1px solid #10b98155;border-radius:12px;padding:10px 16px;text-align:center;margin-bottom:10px}
+        .collection-total span{font-size:20px;font-weight:700;color:#10b981}
+        .logo-upload-box{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+        .logo-upload-box input[type="file"]{flex:1;min-width:200px;padding:8px;background:#1e293b;border:1px solid #334155;border-radius:8px;color:#fff;font-size:12px}
+        .remove-logo-btn{background:#ef4444;color:#fff;border:none;padding:8px 16px;border-radius:8px;cursor:pointer;font-size:12px}
+        .logo-preview-small{width:50px;height:40px;border-radius:10px;object-fit:cover;background:#1e293b;border:1px solid #334155}
+        .loading-screen{position:fixed;top:0;left:0;width:100%;height:100%;background:#0f172a;display:flex;flex-direction:column;justify-content:center;align-items:center;z-index:9999;transition:opacity 0.5s ease}
+        .loading-screen.hidden{opacity:0;pointer-events:none}
+        .loading-logo{width:80px;height:64px;border-radius:20px;background:linear-gradient(135deg,#6366f1,#8b5cf6);display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:700;color:#fff;margin-bottom:20px;animation:pulse 1.5s infinite}
+        .loading-text{font-size:16px;color:#94a3b8;margin-top:10px}
+        .loading-spinner{width:40px;height:40px;border:4px solid #334155;border-top-color:#6366f1;border-radius:50%;animation:spin 0.8s linear infinite}
+        @keyframes spin{to{transform:rotate(360deg)}}
+        @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+        @media(min-width:768px){.main-grid{grid-template-columns:1.2fr 0.8fr}}
+        .timer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+        .timer-card{background:#1e293b;border-radius:20px;padding:20px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+        .timer-card .screen-badge{background:#6366f1;color:#fff;padding:4px 16px;border-radius:20px;font-size:14px;font-weight:700}
+        .timer-card .player-name{font-size:24px;font-weight:700;color:#fff}
+        .timer-card .console-info{font-size:13px;color:#94a3b8}
+        .timer-card .big-timer{font-family:'Courier New',monospace;font-size:52px;font-weight:700;color:#10b981;background:#0f172a;border-radius:16px;padding:16px 20px;margin:10px 0;border:2px solid #10b981;letter-spacing:2px}
+        .timer-card .timer-actions{display:flex;gap:8px;width:100%}
+        .timer-card .timer-actions button{flex:1;padding:12px;border-radius:12px;font-weight:600;font-size:14px;cursor:pointer;border:none}
+        .timer-card .btn-end{background:#ef4444;color:#fff}
+        .timer-card .btn-switch{background:#f59e0b;color:#000}
+    </style>
+</head>
+<body>
+<div class="loading-screen" id="loadingScreen">
+    <div class="loading-logo">GZ</div>
+    <div class="loading-spinner"></div>
+    <div class="loading-text">Loading GenZ Gaming...</div>
+</div>
+
+<div class="app">
+    <header class="header">
+        <div class="logo">
+            <div class="logo-img" id="logoPreview">
+                <span id="logoText">GZ</span>
+                <img id="logoImage" style="display:none" src="" alt="Logo">
+            </div>
+            <span class="brand-name">GenZ Gaming</span>
+        </div>
+        <button class="admin-btn" id="adminBtn"><i class="fas fa-cog"></i> Admin</button>
+    </header>
+
+    <nav class="tab-nav">
+        <button class="nav-btn active" id="homeTabBtn" onclick="switchMainTab('home')"><i class="fas fa-home"></i> Home</button>
+        <button class="nav-btn" id="timerTabBtn" onclick="switchMainTab('timer')"><i class="fas fa-clock"></i> Timer</button>
+    </nav>
+
+    <div id="homeTab" class="tab-content active">
+        <div class="stats-grid">
+            <div class="stat-card"><div class="stat-icon blue"><i class="fas fa-rupee-sign"></i></div><div class="stat-info"><p>Today Collection</p><h3 id="todayTotalCollection">₹0</h3></div></div>
+            <div class="stat-card"><div class="stat-icon green"><i class="fas fa-check-circle"></i></div><div class="stat-info"><p>Paid</p><h3 id="todayPaid">₹0</h3></div></div>
+            <div class="stat-card"><div class="stat-icon orange"><i class="fas fa-clock"></i></div><div class="stat-info"><p>Pending</p><h3 id="todayPending">₹0</h3></div></div>
+            <div class="stat-card"><div class="stat-icon purple"><i class="fas fa-mobile-alt"></i></div><div class="stat-info"><p>GPay</p><h3 id="todayGpay">₹0</h3></div></div>
+            <div class="stat-card"><div class="stat-icon blue"><i class="fas fa-gamepad"></i></div><div class="stat-info"><p>Active</p><h3 id="activeCount">0</h3></div></div>
+        </div>
+        <div class="main-grid">
+            <div class="panel active-sessions-panel"><div class="panel-header"><h2>Active Sessions</h2></div><div class="panel-body" id="activeSessionsList"></div></div>
+            <div class="panel new-session-panel"><div class="panel-header"><h2>+ New Session</h2></div><div class="panel-body">
+                <div class="screen-grid" id="screenGrid"></div>
+                <label>Screen</label><select id="screenSelect"></select>
+                <label>Console</label><select id="consoleSelect"></select>
+                <div id="controllerSection" style="display:none;margin-bottom:10px">
+                    <label>Controllers (multi-select)</label>
+                    <div id="controllerChips" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"></div>
+                </div>
+                <input type="text" id="playerName" placeholder="Player Name">
+                <select id="customerType"><option value="walkin">Walk-in</option><option value="monthly">Monthly</option></select>
+                <select id="playerCountSelect"></select>
+                <select id="timeSlotSelect"><option value="">Select Time Slot</option></select>
+                <div class="price-preview"><span>Rate</span><span class="amount" id="rateDisplay">Auto</span></div>
+                <button class="btn-primary" id="startSessionBtn">Start Session</button>
+                <hr><h4>Quick Snack Sale</h4>
+                <input type="text" id="snackPlayerName" placeholder="Customer name">
+                <div class="multi-snack-list" id="multiSnackChips"></div>
+                <div style="display:flex;gap:6px;margin-top:6px">
+                    <input type="number" id="multiSnackQty" value="1" min="1" style="width:60px">
+                    <select id="snackPaymentStatus" style="width:auto;margin-bottom:0"><option value="paid">Paid</option><option value="pending">Pending</option><option value="gpay">GPay</option></select>
+                    <button class="btn-sm btn-orange" id="multiSnackSellBtn">Sell</button>
+                </div>
+            </div></div>
+        </div>
+    </div>
+
+    <div id="timerTab" class="tab-content">
+        <div class="timer-grid" id="timerCardsContainer"></div>
+        <p id="timerEmptyMsg" style="text-align:center;color:#94a3b8;margin-top:30px;display:none">No active sessions</p>
+    </div>
+</div>
+
+<div class="modal" id="adminModal"><div class="modal-content"><div class="modal-header"><h3>Admin Panel</h3><button class="close-btn" onclick="document.getElementById('adminModal').classList.remove('active')">&times;</button></div><div class="modal-body">
+    <div id="loginSection"><input type="password" id="adminPass" placeholder="Password"><button class="btn-primary" id="loginBtn">Login</button></div>
+    <div id="adminPanel" style="display:none">
+        <div class="tab-container">
+            <button class="tab-btn active" data-tab="dashboard">Dashboard</button>
+            <button class="tab-btn" data-tab="rates">Rates</button>
+            <button class="tab-btn" data-tab="controllers">Controllers</button>
+            <button class="tab-btn" data-tab="screens">Screens</button>
+            <button class="tab-btn" data-tab="consoles">Consoles</button>
+            <button class="tab-btn" data-tab="snacks">Snacks</button>
+            <button class="tab-btn" data-tab="discounts">Discounts</button>
+            <button class="tab-btn" data-tab="todayTxns">Today Txns</button>
+            <button class="tab-btn" data-tab="transactions">All Txns</button>
+            <button class="tab-btn" data-tab="settings">Settings</button>
+        </div>
+        <div class="tab-content-inner active" id="dashboardTab">
+            <div class="stats-grid"><div class="stat-card"><div class="stat-icon green"><i class="fas fa-wallet"></i></div><div class="stat-info"><p>Total Revenue</p><h3 id="adminTotalRevenue">₹0</h3></div></div></div>
+            <h4>Revenue Chart</h4><div class="graph-controls"><button class="graph-btn active" data-period="daily">Daily</button><button class="graph-btn" data-period="weekly">Weekly</button><button class="graph-btn" data-period="monthly">Monthly</button></div>
+            <div class="chart-container"><canvas id="revenueChart"></canvas></div>
+        </div>
+        <div class="tab-content-inner" id="ratesTab"><h4>Time Slot Rates (per‑minute)</h4><div id="rateContainer"></div><button class="btn-primary" id="saveAllRatesBtn">Save All Rates</button></div>
+        <div class="tab-content-inner" id="controllersTab">
+            <h4>Controllers per Console</h4><label>Select Console</label><select id="adminCtrlConsoleSelect"></select>
+            <div id="controllerListAdmin" style="margin-top:10px;"></div>
+            <div class="add-form" style="margin-top:10px;"><input type="text" id="newCtrlName" placeholder="Controller Name"><input type="number" id="newCtrlRate" placeholder="Rate ₹" step="any"><button class="btn-success" id="addCtrlBtn">Add</button></div>
+        </div>
+        <div class="tab-content-inner" id="screensTab"><h4>Screens</h4><div id="screenListAdmin"></div><div class="add-form"><input type="text" id="newScreenName" placeholder="Screen name"><button class="btn-success" id="addScreenBtn">Add</button></div></div>
+        <div class="tab-content-inner" id="consolesTab"><h4>Consoles</h4><div id="consoleListAdmin"></div><div class="add-form"><input type="text" id="newConsoleName" placeholder="Console name"><button class="btn-success" id="addConsoleBtn">Add</button></div></div>
+        <div class="tab-content-inner" id="snacksTab"><h4>Snack Items</h4><div id="snackListAdmin"></div><div class="add-form"><input type="text" id="snackItemName" placeholder="Name"><input type="number" id="snackItemPrice" placeholder="Price"><button class="btn-success" id="addSnackBtn">Add</button></div></div>
+        <div class="tab-content-inner" id="discountsTab"><h4>Hours Discounts</h4><div id="discountList"></div><div class="add-form"><input type="text" id="discountName" placeholder="Name"><input type="number" id="discountHours" placeholder="Min Hours" step="0.5"><input type="number" id="discountPercent" placeholder="%"><button class="btn-success" id="addDiscountBtn">Add</button></div></div>
+        <div class="tab-content-inner" id="todayTxnsTab">
+            <h4>Today's Transactions</h4>
+            <div class="status-filter" id="todayTxnFilter">
+                <button class="status-filter-btn active" data-today-filter="all">All</button>
+                <button class="status-filter-btn" data-today-filter="gaming">Gaming</button>
+                <button class="status-filter-btn" data-today-filter="snacks">Snacks</button>
+                <button class="status-filter-btn" data-today-filter="paid">Paid</button>
+                <button class="status-filter-btn" data-today-filter="pending">Pending</button>
+                <button class="status-filter-btn" data-today-filter="gpay">GPay</button>
+            </div>
+            <div class="collection-total"><span id="todayFilteredTotalAmount">₹0</span></div>
+            <div id="todayAdminTransactionsList" style="max-height:400px;overflow-y:auto;"></div>
+        </div>
+        <div class="tab-content-inner" id="transactionsTab"><h4>All Transactions</h4>
+            <div class="admin-txn-filter status-filter">
+                <button class="status-filter-btn active" data-admin-filter="all">All</button><button class="status-filter-btn" data-admin-filter="gaming">Gaming</button><button class="status-filter-btn" data-admin-filter="snacks">Snacks</button>
+                <button class="status-filter-btn" data-admin-filter="paid">Paid</button><button class="status-filter-btn" data-admin-filter="pending">Pending</button><button class="status-filter-btn" data-admin-filter="gpay">GPay</button>
+                <button class="export-btn" id="exportCSV"><i class="fas fa-download"></i> CSV</button><button class="export-btn pdf" id="exportPDF"><i class="fas fa-file-pdf"></i> PDF</button>
+            </div>
+            <div class="collection-total"><span id="adminFilteredTotalAmount">₹0</span></div>
+            <div id="adminTransactionsList" style="max-height:400px;overflow-y:auto;"></div>
+        </div>
+        <div class="tab-content-inner" id="settingsTab">
+            <div class="settings-section"><h4>Upload Logo</h4>
+                <div class="logo-upload-box"><input type="file" id="logoFileInput" accept="image/*"><button class="btn-primary" id="uploadLogoBtn" style="width:auto;padding:10px 16px;">Upload</button><button class="remove-logo-btn" id="removeLogoBtn">Remove</button></div>
+                <p style="font-size:11px;color:#94a3b8;margin-top:6px;">5:4 ratio recommended, max 2MB</p>
+                <div style="margin-top:8px;"><img id="adminLogoPreview" class="logo-preview-small" style="display:none" src=""></div>
+            </div>
+            <div class="settings-section"><h4>Change Password</h4><input type="password" id="newPass" placeholder="New Password"><input type="password" id="confirmPass" placeholder="Confirm"><button class="btn-primary" id="changePassBtn">Update</button></div>
+            <div class="settings-section"><h4 style="color:#ef4444">Danger</h4><button class="btn-danger" id="resetBtn">Reset Everything</button></div>
+        </div>
+    </div>
+</div></div></div>
+
+<div class="modal" id="billModal"><div class="modal-content"><div class="modal-header"><h3>Gaming Bill</h3><button class="close-btn" onclick="document.getElementById('billModal').classList.remove('active')">&times;</button></div><div class="modal-body" id="billContent"></div><div class="modal-footer"><button class="btn-primary" id="saveBillBtn">Save & End Session</button></div></div></div>
+
+<div class="modal" id="switchModal"><div class="modal-content"><div class="modal-header"><h3>Switch Console</h3><button class="close-btn" onclick="document.getElementById('switchModal').classList.remove('active')">&times;</button></div><div class="modal-body">
+    <input type="text" id="switchPlayerName" placeholder="Player name" disabled>
+    <select id="switchConsoleSelect"></select>
+    <div id="switchControllerSection" style="display:none"><label>Controllers</label><div id="switchControllerChips" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"></div></div>
+    <select id="switchPlayerCount"></select>
+    <button class="btn-primary" id="confirmSwitchBtn">Switch Console</button>
+</div></div></div>
+
+<div class="toast" id="toast"><span id="toastMsg"></span></div>
+
+<script>
+// ============ FIREBASE CONFIG ============
+const firebaseConfig = {
+    apiKey: "AIzaSyBG8oaBK98IjyviDuZDFcD7h1BFNvcOzwo",
+    authDomain: "genzgaming-784c7.firebaseapp.com",
+    databaseURL: "https://genzgaming-784c7-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "genzgaming-784c7",
+    storageBucket: "genzgaming-784c7.firebasestorage.app",
+    messagingSenderId: "159968177978",
+    appId: "1:159968177978:web:2f9cde8bae28c0f424aa03"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const { jsPDF } = window.jspdf;
+
+// ============ DEFAULTS ============
+const DEF_SCREENS = ['SCREEN 1','SCREEN 2','SCREEN 3','SCREEN 4','SCREEN 5','SCREEN 6'];
+const DEF_CONSOLE = ['PS5','PS4','PS5 CAR SIMULATOR'];
+const DEF_CONTROLLERS = {
+    'PS5':[{id:'c1',name:'DualSense',rate:0},{id:'c2',name:'DualSense Edge',rate:20},{id:'c3',name:'Steering Wheel',rate:50}],
+    'PS4':[{id:'c4',name:'DualShock 4',rate:0}],
+    'PS5 CAR SIMULATOR':[{id:'c5',name:'Steering Wheel Pro',rate:100}]
+};
+const DEF_TIME_SLOTS = {
+  'PS5':{'1':[{minutes:30,rate:2},{minutes:60,rate:1.5}],'2':[{minutes:30,rate:2.5},{minutes:60,rate:2}],'3':[{minutes:30,rate:3},{minutes:60,rate:2.5}],'4':[{minutes:30,rate:3.5},{minutes:60,rate:3}]},
+  'PS4':{'1':[{minutes:30,rate:1.5},{minutes:60,rate:1}],'2':[{minutes:30,rate:2},{minutes:60,rate:1.5}]},
+  'PS5 CAR SIMULATOR':{'1':[{minutes:30,rate:2},{minutes:60,rate:1.67}],'2':[{minutes:30,rate:3},{minutes:60,rate:2.5}]}
+};
+const DEF_LABELS = {'PS5':{1:'Single',2:'Duo',3:'Squad',4:'4P'},'PS4':{1:'Single',2:'Duo'},'PS5 CAR SIMULATOR':{1:'Driver',2:'With Co-pilot'}};
+
+let screens, consoles, controllers, TS, L, D=[], P=[], S=[], sessions={}, txns=[], adminPwd='1234', logoBase64='';
+let chart=null, currentPeriod='daily', adminTxnFilter='all', todayTxnFilter='all', bill=null;
+let selectedSnacks={}, switchScreen=null, initialLoadDone=false, currentAdminCtrlConsole='';
+let currentMainTab = 'home';
+let lastSessionCount = 0;
+let isSavingBill = false; // prevent double save
+
+const configRef=db.ref('config'), sessionsRef=db.ref('sessions'), txnsRef=db.ref('transactions');
+
+// ============ HELPERS ============
+function saveConfig(){ configRef.set({screens,consoles,controllers,TS,L,discounts:D,packages:P,snacks:S,password:adminPwd,logoBase64}); }
+function saveSessions(){ sessionsRef.set(sessions); }
+function saveTxns(){ txnsRef.set(txns); }
+function saveSessionsAsync(){ return sessionsRef.set(sessions); }
+function saveTxnsAsync(){ return txnsRef.set(txns); }
+
+function tieredPrice(con,pl,min){
+    if(!TS[con]||!TS[con][pl]) return 0;
+    const tiers=TS[con][pl].sort((a,b)=>a.minutes-b.minutes);
+    let rate=tiers[0].rate;
+    for(let t of tiers){ if(min<=t.minutes){rate=t.rate;break;} rate=t.rate; }
+    return parseFloat((min*rate).toFixed(2));
+}
+function ft(sec){
+    if(sec<0)sec=0;
+    let h=Math.floor(sec/3600), m=Math.floor((sec%3600)/60), s=Math.floor(sec%60);
+    return h>0?`${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`:`${m}:${String(s).padStart(2,'0')}`;
+}
+function fdt(ts){ return ts?new Date(ts).toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'}):''; }
+function toast(m,e){ const t=document.getElementById('toast'); t.children[0].textContent=m; t.className='toast'+(e?' error':''); t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2000); }
+function label(cons,p){ return L[cons]&&L[cons][p]?L[cons][p]:p+'P'; }
+function badge(s){ return s==='pending'?'<span class="pending-badge">PENDING</span>':s==='gpay'?'<span class="gpay-badge">GPAY</span>':'<span class="paid-badge">PAID</span>'; }
+
+function updateLogoDisplay(b64){
+    const t=document.getElementById('logoText'), i=document.getElementById('logoImage'), a=document.getElementById('adminLogoPreview');
+    if(b64){ t.style.display='none'; i.style.display='block'; i.src=b64; if(a){a.style.display='block';a.src=b64;} }
+    else { t.style.display='block'; i.style.display='none'; i.src=''; if(a){a.style.display='none';a.src='';} }
+}
+function getControllersForConsole(cn){ return controllers[cn]||[]; }
+function findControllerById(id){ for(const cn in controllers){ const f=controllers[cn].find(c=>c.id===id); if(f)return f; } return null; }
+
+function updateHomeSnackChips(){ 
+    const el = document.getElementById('multiSnackChips');
+    if(el) el.innerHTML=S.map(s=>`<span class="snack-chip-select ${selectedSnacks[s.id]?'selected':''}" onclick="window.toggleSnack('${s.id}')">🍿 ${s.name} ₹${s.price}</span>`).join(''); 
+}
+
+function renderStats(){
+    const today=new Date().toDateString();
+    const tt=txns.filter(t=>new Date(t.time).toDateString()===today);
+    document.getElementById('todayTotalCollection').textContent='₹'+tt.reduce((s,t)=>s+t.amt,0);
+    document.getElementById('todayPaid').textContent='₹'+tt.filter(t=>t.status==='paid').reduce((s,t)=>s+t.amt,0);
+    document.getElementById('todayPending').textContent='₹'+tt.filter(t=>t.status==='pending').reduce((s,t)=>s+t.amt,0);
+    document.getElementById('todayGpay').textContent='₹'+tt.filter(t=>t.status==='gpay').reduce((s,t)=>s+t.amt,0);
+    document.getElementById('activeCount').textContent=Object.keys(sessions).length;
+}
+
+function renderScreenGrid(){
+    document.getElementById('screenGrid').innerHTML=screens.map(sn=>{
+        const free=!sessions[sn];
+        return `<div class="screen-chip ${free?'free':'occupied'}" onclick="${free?`window.selectScreen('${sn}')`:''}"><div class="screen-icon">🖥️</div><div class="screen-name">${sn}</div><div class="screen-status">${free?'FREE':'🔴 '+sessions[sn].name}</div></div>`;
+    }).join('');
+}
+
+window.selectScreen=sn=>{ document.getElementById('screenSelect').value=sn; };
+
+function updateTimeSlotSelect(){
+    const cons=document.getElementById('consoleSelect').value;
+    const players=document.getElementById('playerCountSelect').value;
+    const sel=document.getElementById('timeSlotSelect');
+    const slots=TS[cons]&&TS[cons][players]?TS[cons][players].sort((a,b)=>a.minutes-b.minutes):[];
+    sel.innerHTML='<option value="">Select Time Slot</option>';
+    slots.forEach(s=>sel.innerHTML+=`<option value="${s.minutes}|${s.rate}">${s.minutes} min - ₹${s.rate}/min</option>`);
+    updateRateDisplay();
+}
+
+function updateDropdowns(){
+    document.getElementById('screenSelect').innerHTML=screens.map(s=>`<option>${s}</option>`).join('');
+    document.getElementById('consoleSelect').innerHTML=consoles.map(c=>`<option>${c}</option>`).join('');
+    document.getElementById('switchConsoleSelect').innerHTML=consoles.map(c=>`<option>${c}</option>`).join('');
+    const acs=document.getElementById('adminCtrlConsoleSelect');
+    if(acs){ acs.innerHTML=consoles.map(c=>`<option>${c}</option>`).join(''); if(!currentAdminCtrlConsole)currentAdminCtrlConsole=consoles[0]||''; acs.value=currentAdminCtrlConsole; }
+    updateControllerSection(); updatePlayerDropdown(); updateTimeSlotSelect();
+}
+
+function updateControllerSection(){
+    const cons=document.getElementById('consoleSelect').value;
+    const sec=document.getElementById('controllerSection'), chips=document.getElementById('controllerChips');
+    const ctrls=getControllersForConsole(cons);
+    if(ctrls.length>0){ sec.style.display='block'; chips.innerHTML=ctrls.map(c=>`<span class="controller-chip" data-id="${c.id}" onclick="this.classList.toggle('selected')">🎮 ${c.name} (₹${c.rate})</span>`).join(''); }
+    else { sec.style.display='none'; chips.innerHTML=''; }
+}
+
+function getSelectedControllers(ct){ return [...ct.querySelectorAll('.controller-chip.selected')].map(e=>e.dataset.id); }
+
+function updatePlayerDropdown(){
+    const cons=document.getElementById('consoleSelect').value;
+    const sel=document.getElementById('playerCountSelect');
+    const players=TS[cons]?Object.keys(TS[cons]):[];
+    sel.innerHTML=''; players.forEach(p=>sel.innerHTML+=`<option value="${p}">${label(cons,parseInt(p))}</option>`);
+    updateTimeSlotSelect();
+}
+
+function updateRateDisplay(){
+    const tsVal=document.getElementById('timeSlotSelect').value;
+    const ty=document.getElementById('customerType').value;
+    if(ty==='monthly'){ document.getElementById('rateDisplay').textContent='Monthly'; return; }
+    if(tsVal){ const [min,rate]=tsVal.split('|'); document.getElementById('rateDisplay').innerHTML=`${min}min ₹${rate}/min`; }
+    else {
+        const cons=document.getElementById('consoleSelect').value, p=document.getElementById('playerCountSelect').value;
+        const slots=TS[cons]&&TS[cons][p]?TS[cons][p].sort((a,b)=>a.minutes-b.minutes):[];
+        if(slots.length) document.getElementById('rateDisplay').innerHTML=slots.map(s=>`${s.minutes}min ₹${s.rate}/min`).join(' | ');
+        else document.getElementById('rateDisplay').textContent='No rates';
+    }
+}
+
+// ============ MAIN TAB SWITCHING ============
+function switchMainTab(tab){
+    currentMainTab = tab;
+    document.getElementById('homeTab').classList.toggle('active', tab==='home');
+    document.getElementById('timerTab').classList.toggle('active', tab==='timer');
+    document.getElementById('homeTabBtn').classList.toggle('active', tab==='home');
+    document.getElementById('timerTabBtn').classList.toggle('active', tab==='timer');
+    if(tab==='timer') renderTimerTab();
+}
+window.switchMainTab = switchMainTab;
+
+// ============ TIMER TAB ============
+function renderTimerTab(){
+    const container = document.getElementById('timerCardsContainer');
+    const emptyMsg = document.getElementById('timerEmptyMsg');
+    const screenKeys = Object.keys(sessions);
+    lastSessionCount = screenKeys.length;
+    if(screenKeys.length === 0){
+        container.innerHTML = '';
+        emptyMsg.style.display = 'block';
+        return;
+    }
+    emptyMsg.style.display = 'none';
+    let html = '';
+    screenKeys.forEach(scr => {
+        const s = sessions[scr];
+        const latestSeg = s.segments[s.segments.length-1];
+        const safeId = scr.replace(/[^a-zA-Z0-9]/g,'_');
+        html += `
+        <div class="timer-card" id="timer-card-${safeId}">
+            <span class="screen-badge">${scr}</span>
+            <span class="player-name">${s.name}</span>
+            <span class="console-info">${latestSeg.consoleHw} (${label(latestSeg.consoleHw, latestSeg.players)})</span>
+            <div class="big-timer" id="timer-time-${safeId}">00:00:00</div>
+            <div class="timer-actions">
+                <button class="btn-switch" onclick="window.openSwitch('${scr.replace(/'/g,"\\'")}')">Switch</button>
+                <button class="btn-end" onclick="window.showBill('${scr.replace(/'/g,"\\'")}')">End</button>
+            </div>
+        </div>`;
+    });
+    container.innerHTML = html;
+}
+
+function updateTimerTabDisplays(){
+    if(currentMainTab !== 'timer') return;
+    const now = Date.now();
+    for(let scr in sessions){
+        const s = sessions[scr];
+        let durSec = 0;
+        if(s.segments){
+            for(let seg of s.segments){
+                const end = seg.end || now;
+                durSec += Math.max(0, (end - seg.start)/1000);
+            }
+        }
+        const safeId = scr.replace(/[^a-zA-Z0-9]/g,'_');
+        const el = document.getElementById('timer-time-' + safeId);
+        if(el) el.textContent = ft(durSec);
+    }
+}
+
+// ============ HOME TAB SESSIONS ============
+function renderSessions(){
+    const now = Date.now();
+    let h='';
+    for(let scr in sessions){
+        if(!sessions.hasOwnProperty(scr)) continue;
+        const s=sessions[scr];
+        let durSec = 0;
+        if(s.segments){
+            for(let seg of s.segments){
+                const end = seg.end || now;
+                durSec += Math.max(0, (end - seg.start)/1000);
+            }
+        }
+        let totalPrice = 0;
+        if(s.segments){
+            for(let seg of s.segments){
+                const segEnd = seg.end || now;
+                const segMin = Math.ceil((segEnd - seg.start)/60000);
+                let price = seg.ratePerMin !== undefined ? seg.ratePerMin * segMin : tieredPrice(seg.consoleHw, seg.players, segMin);
+                totalPrice += price;
+                if(seg.controllers&&seg.controllers.length){
+                    seg.controllers.forEach(cid=>{
+                        const ctrl = findControllerById(cid);
+                        if(ctrl) totalPrice += ctrl.rate;
+                    });
+                }
+            }
+        }
+        const safeScr = scr.replace(/'/g,"\\'");
+        h+=`<div class="session-item" onclick="window.switchMainTab('timer')">
+          <div style="display:flex;justify-content:space-between"><span style="color:#6366f1;font-weight:600">${scr}</span><span>${fdt(s.segments[0].start)}</span></div>
+          <div><b>${s.name}</b> (${s.ty})</div>
+          <div style="font-size:11px;color:#94a3b8">${s.segments.map((seg,i)=>`${i+1}. ${seg.consoleHw} ${seg.controllers?seg.controllers.map(cid=>findControllerById(cid)?.name||'').join(', '):''} (${label(seg.consoleHw,seg.players)})`).join('<br>')}</div>
+          <div class="timer-display">⏱️ ${ft(durSec)}</div>
+          <div>≈ ₹${totalPrice.toFixed(0)}</div>
+          <button class="btn-switch" onclick="event.stopPropagation(); window.openSwitch('${safeScr}')">Switch Console</button>
+          <button class="btn-end" onclick="event.stopPropagation(); window.showBill('${safeScr}')">End Session</button>
+        </div>`;
+    }
+    document.getElementById('activeSessionsList').innerHTML = h || '<div>No active sessions</div>';
+}
+
+// ============ START SESSION ============
+window.startSession=()=>{
+    const name=document.getElementById('playerName').value.trim();
+    if(!name) return toast('Enter name',true);
+    const screen=document.getElementById('screenSelect').value;
+    if(sessions[screen]) return toast('Occupied',true);
+    const consoleHw=document.getElementById('consoleSelect').value;
+    const players=document.getElementById('playerCountSelect').value;
+    const ty=document.getElementById('customerType').value;
+    const ctrlIds=getSelectedControllers(document.getElementById('controllerChips'));
+    if(!TS[consoleHw]||!TS[consoleHw][players]) return toast('No rates configured',true);
+    const tsVal=document.getElementById('timeSlotSelect').value;
+    let ratePerMin=null;
+    if(tsVal){ const [min,rate]=tsVal.split('|'); ratePerMin=parseFloat(rate); }
+    sessions[screen] = {name,screen,ty,segments:[{consoleHw,players,controllers:ctrlIds,start:Date.now(),end:null,ratePerMin}]};
+    saveSessions(); refreshAll(); document.getElementById('playerName').value='';
+};
+
+// ============ SWITCH CONSOLE ============
+window.openSwitch=function(screen){
+    switchScreen=screen; const s=sessions[screen];
+    if(!s) return;
+    document.getElementById('switchPlayerName').value=s.name;
+    document.getElementById('switchConsoleSelect').value=s.segments[s.segments.length-1].consoleHw;
+    updateSwitchControllerSection(); updateSwitchPlayerDropdown();
+    document.getElementById('switchModal').classList.add('active');
+};
+function updateSwitchControllerSection(){
+    const cons=document.getElementById('switchConsoleSelect').value;
+    const sec=document.getElementById('switchControllerSection'), chips=document.getElementById('switchControllerChips');
+    const ctrls=getControllersForConsole(cons);
+    if(ctrls.length>0){ sec.style.display='block'; chips.innerHTML=ctrls.map(c=>`<span class="controller-chip" data-id="${c.id}" onclick="this.classList.toggle('selected')">🎮 ${c.name} (₹${c.rate})</span>`).join(''); }
+    else { sec.style.display='none'; chips.innerHTML=''; }
+}
+function updateSwitchPlayerDropdown(){
+    const cons=document.getElementById('switchConsoleSelect').value;
+    const sel=document.getElementById('switchPlayerCount');
+    const players=TS[cons]?Object.keys(TS[cons]):[];
+    sel.innerHTML=''; players.forEach(p=>sel.innerHTML+=`<option value="${p}">${label(cons,parseInt(p))}</option>`);
+}
+
+// ============ SHOW BILL ============
+window.showBill=function(screen){
+    const s=sessions[screen]; if(!s) return;
+    const now=Date.now(); let total=0, html='';
+    html+=`<div style="text-align:center"><h3>${s.name}</h3></div><div class="bill-row"><span>Screen</span><span>${screen}</span></div>`;
+    s.segments.forEach((seg,i)=>{
+        const end=seg.end||now, ds=Math.floor((end-seg.start)/1000), mins=Math.ceil(ds/60);
+        let price=seg.ratePerMin!==undefined?seg.ratePerMin*mins:tieredPrice(seg.consoleHw,seg.players,mins);
+        let ctrlCost=0;
+        if(seg.controllers) seg.controllers.forEach(cid=>{const c=findControllerById(cid);if(c)ctrlCost+=c.rate;});
+        total+=price+ctrlCost;
+        html+=`<div style="margin:8px 0;font-size:12px;color:#6366f1">Segment ${i+1}: ${seg.consoleHw} ${seg.controllers?seg.controllers.map(cid=>findControllerById(cid)?.name||'').join(', '):''}</div>
+        <div class="bill-row"><span>Duration</span><span>${ft(ds)} (${mins}m)</span></div>
+        <div class="bill-row"><span>Gaming</span><span>₹${price.toFixed(2)}</span></div>
+        ${ctrlCost>0?`<div class="bill-row"><span>Controllers</span><span>₹${ctrlCost.toFixed(2)}</span></div>`:''}
+        <div class="bill-row"><span>Subtotal</span><span>₹${(price+ctrlCost).toFixed(2)}</span></div>`;
+    });
+    html+=`<hr><div class="payment-status"><label><input type="radio" name="ps" value="paid" checked> Paid</label><label><input type="radio" name="ps" value="pending"> Pending</label><label><input type="radio" name="ps" value="gpay"> GPay</label></div><div class="bill-total"><span>TOTAL</span><span>₹${total.toFixed(2)}</span></div>`;
+    document.getElementById('billContent').innerHTML=html;
+    bill={screen,total,session:s}; document.getElementById('billModal').classList.add('active');
+};
+
+// ============ TRANSACTIONS ============
+function renderTodayAdminTxns(){
+    const today=new Date().toDateString();
+    let list=txns.filter(t=>new Date(t.time).toDateString()===today);
+    if(todayTxnFilter==='gaming') list=list.filter(t=>t.type!=='s');
+    else if(todayTxnFilter==='snacks') list=list.filter(t=>t.type==='s');
+    else if(todayTxnFilter==='paid') list=list.filter(t=>t.status==='paid');
+    else if(todayTxnFilter==='pending') list=list.filter(t=>t.status==='pending');
+    else if(todayTxnFilter==='gpay') list=list.filter(t=>t.status==='gpay');
+    document.getElementById('todayFilteredTotalAmount').textContent='₹'+list.reduce((s,t)=>s+t.amt,0);
+    document.getElementById('todayAdminTransactionsList').innerHTML=list.map(t=>{
+        const isP=t.status==='pending';
+        let desc=t.type==='gaming'&&t.segments?t.segments.map(seg=>`${seg.consoleHw} ${seg.controllers?seg.controllers.map(cid=>findControllerById(cid)?.name||'').join(', '):''}`).join(', '):(t.cn||t.screen||'');
+        return `<div class="transaction-item"><div class="txn-left"><b>${t.name}</b> ${badge(t.status)}<br><small>${desc} | ${t.dur||t.min||''}</small></div><div class="txn-right"><div class="txn-amount ${isP?'txn-pending':''}">₹${t.amt}</div></div><div class="txn-actions">${isP?`<button class="icon-btn-paid" onclick="window.markPaid('${t.id}')"><i class="fas fa-check"></i></button><button style="color:#4285f4" onclick="window.markGpay('${t.id}')"><i class="fas fa-mobile-alt"></i></button>`:''}<button onclick="window.deleteTxn('${t.id}')"><i class="fas fa-trash"></i></button></div></div>`;
+    }).join('')||'<p>No transactions today</p>';
+}
+function renderAdminTxns(){
+    let list=txns;
+    if(adminTxnFilter==='gaming') list=list.filter(t=>t.type!=='s');
+    else if(adminTxnFilter==='snacks') list=list.filter(t=>t.type==='s');
+    else if(adminTxnFilter==='paid') list=list.filter(t=>t.status==='paid');
+    else if(adminTxnFilter==='pending') list=list.filter(t=>t.status==='pending');
+    else if(adminTxnFilter==='gpay') list=list.filter(t=>t.status==='gpay');
+    document.getElementById('adminFilteredTotalAmount').textContent='₹'+list.reduce((s,t)=>s+t.amt,0);
+    document.getElementById('adminTransactionsList').innerHTML=list.slice(0,50).map(t=>{
+        const isP=t.status==='pending';
+        let desc=t.type==='gaming'&&t.segments?t.segments.map(seg=>`${seg.consoleHw} ${seg.controllers?seg.controllers.map(cid=>findControllerById(cid)?.name||'').join(', '):''}`).join(', '):(t.cn||t.screen||'');
+        return `<div class="transaction-item"><div class="txn-left"><b>${t.name}</b> ${badge(t.status)}<br><small>${desc} | ${t.dur||t.min||''} | ${new Date(t.time).toLocaleString()}</small></div><div class="txn-right">₹${t.amt}</div><div class="txn-actions">${isP?`<button class="icon-btn-paid" onclick="window.markPaid('${t.id}')"><i class="fas fa-check"></i></button><button style="color:#4285f4" onclick="window.markGpay('${t.id}')"><i class="fas fa-mobile-alt"></i></button>`:''}<button onclick="window.deleteTxn('${t.id}')"><i class="fas fa-trash"></i></button></div></div>`;
+    }).join('')||'<p>No transactions</p>';
+}
+window.markPaid=id=>{const t=txns.find(t=>t.id===id);if(t){t.status='paid';saveTxns();refreshAll();}};
+window.markGpay=id=>{const t=txns.find(t=>t.id===id);if(t){t.status='gpay';saveTxns();refreshAll();}};
+window.deleteTxn=id=>{if(confirm('Delete?')){txns=txns.filter(t=>t.id!==id);saveTxns();refreshAll();}};
+
+// ============ SNACKS ============
+window.toggleSnack=sid=>{selectedSnacks[sid]=!selectedSnacks[sid];updateHomeSnackChips();};
+
+// ============ ADMIN ============
+function renderAdminControllerList(){
+    const cons=currentAdminCtrlConsole||consoles[0];
+    const list=controllers[cons]||[];
+    document.getElementById('controllerListAdmin').innerHTML=list.map(c=>`<div class="list-item"><span>🎮 ${c.name} - ₹${c.rate}</span><div><input type="number" value="${c.rate}" onchange="window.updateCtrlRate('${cons}','${c.id}',this.value)" style="width:70px;display:inline-block;margin-right:6px" step="any" min="0"><button onclick="window.removeController('${cons}','${c.id}')"><i class="fas fa-trash"></i></button></div></div>`).join('');
+}
+function renderAdmin(){
+    document.getElementById('screenListAdmin').innerHTML=screens.map(s=>`<div class="list-item"><span>${s}</span><button onclick="window.removeScreen('${s}')"><i class="fas fa-trash"></i></button></div>`).join('');
+    document.getElementById('consoleListAdmin').innerHTML=consoles.map(c=>`<div class="list-item"><span>${c}</span><button onclick="window.removeConsole('${c}')"><i class="fas fa-trash"></i></button></div>`).join('');
+    renderAdminControllerList();
+    document.getElementById('snackListAdmin').innerHTML=S.map(s=>`<div class="list-item"><span>🍿 ${s.name} ₹${s.price}</span><button onclick="window.removeSnack('${s.id}')"><i class="fas fa-trash"></i></button></div>`).join('');
+    document.getElementById('discountList').innerHTML=D.map(d=>`<div class="list-item"><span>${d.name} - ${d.h}hr+ ${d.p}% OFF</span><button onclick="window.removeDiscount('${d.id}')"><i class="fas fa-trash"></i></button></div>`).join('');
+    renderRatesAdmin();
+}
+function renderRatesAdmin(){
+    const cont=document.getElementById('rateContainer'); let h='';
+    consoles.forEach(cn=>{
+        const players=TS[cn]?Object.keys(TS[cn]):[];
+        h+=`<div class="rate-console-block"><h5>${cn}</h5>`;
+        players.forEach(pc=>{
+            const slots=TS[cn][pc].sort((a,b)=>a.minutes-b.minutes);
+            h+=`<div style="margin-bottom:8px"><strong style="color:#f59e0b">${label(cn,parseInt(pc))}</strong>`;
+            slots.forEach(s=>{h+=`<div class="rate-row"><span>${s.minutes}min</span><input type="number" class="ts-rate" data-console="${cn}" data-players="${pc}" data-minutes="${s.minutes}" value="${s.rate}" step="any" style="width:80px"> ₹/min <button onclick="window.deleteTimeSlot('${cn}','${pc}',${s.minutes})"><i class="fas fa-trash"></i></button></div>`;});
+            h+=`<div class="add-player-row"><input type="number" id="newMin-${cn.replace(/ /g,'_')}-${pc}" placeholder="Mins"><input type="number" id="newRate-${cn.replace(/ /g,'_')}-${pc}" placeholder="₹/min"><button class="btn-sm btn-success" onclick="window.addTimeSlot('${cn}','${pc}')">+</button></div></div>`;
+        });
+        h+=`<div class="add-player-row"><input type="number" id="newPCount-${cn.replace(/ /g,'_')}" placeholder="Players"><button class="btn-sm btn-success" onclick="window.addPlayer('${cn}')">+ Player</button></div></div>`;
+    });
+    cont.innerHTML=h;
+}
+window.addPlayer=(cn)=>{const el=document.getElementById('newPCount-'+cn.replace(/ /g,'_'));const p=parseInt(el?.value);if(!p||p<1)return toast('Invalid',true);if(!TS[cn])TS[cn]={};if(TS[cn][p])return toast('Exists',true);TS[cn][p]=[];saveConfig();renderAdmin();updateDropdowns();};
+window.deleteTimeSlot=(cn,pc,min)=>{TS[cn][pc]=TS[cn][pc].filter(s=>s.minutes!=min);if(!TS[cn][pc].length)delete TS[cn][pc];saveConfig();renderAdmin();};
+window.addTimeSlot=(cn,pc)=>{const mEl=document.getElementById('newMin-'+cn.replace(/ /g,'_')+'-'+pc);const rEl=document.getElementById('newRate-'+cn.replace(/ /g,'_')+'-'+pc);const min=parseInt(mEl?.value);const rate=parseFloat(rEl?.value);if(!min||min<1||isNaN(rate)||rate<0)return toast('Invalid',true);if(!TS[cn][pc])TS[cn][pc]=[];if(TS[cn][pc].find(s=>s.minutes===min))return toast('Exists',true);TS[cn][pc].push({minutes:min,rate});TS[cn][pc].sort((a,b)=>a.minutes-b.minutes);saveConfig();renderAdmin();};
+window.addController=()=>{const cons=currentAdminCtrlConsole||consoles[0];const n=document.getElementById('newCtrlName').value.trim();const r=parseFloat(document.getElementById('newCtrlRate').value);if(!n||isNaN(r)||r<0)return toast('Invalid',true);if(!controllers[cons])controllers[cons]=[];controllers[cons].push({id:'c'+Date.now(),name:n,rate:r});saveConfig();renderAdmin();updateDropdowns();};
+window.removeController=(cons,id)=>{if(controllers[cons])controllers[cons]=controllers[cons].filter(c=>c.id!==id);saveConfig();renderAdmin();updateDropdowns();};
+window.updateCtrlRate=(cons,id,val)=>{const c=controllers[cons]?.find(c=>c.id===id);if(c){const r=parseFloat(val);if(!isNaN(r)&&r>=0)c.rate=r;saveConfig();renderAdmin();}};
+window.removeScreen=s=>{screens=screens.filter(x=>x!==s);saveConfig();renderAdmin();updateDropdowns();renderScreenGrid();};
+window.removeConsole=c=>{consoles=consoles.filter(x=>x!==c);delete TS[c];delete L[c];delete controllers[c];saveConfig();renderAdmin();updateDropdowns();};
+window.removeSnack=id=>{S=S.filter(s=>s.id!==id);saveConfig();renderAdmin();};
+window.removeDiscount=id=>{D=D.filter(d=>d.id!==id);saveConfig();renderAdmin();};
+
+// ============ REFRESH ALL ============
+function refreshAll(){
+    renderSessions();
+    renderStats();
+    renderScreenGrid();
+    updateDropdowns();
+    updateHomeSnackChips();
+    if(currentMainTab === 'timer') renderTimerTab();
+    if(document.getElementById('adminPanel')?.style.display==='block'){
+        updateChart();
+        renderAdmin();
+        renderTodayAdminTxns();
+        renderAdminTxns();
+    }
+}
+
+// ============ CHART ============
+function updateChart(){
+    const data=[],labels=[]; const now=new Date();
+    if(currentPeriod==='daily'){for(let i=6;i>=0;i--){let d=new Date(now);d.setDate(now.getDate()-i);labels.push(d.toLocaleDateString('en-US',{weekday:'short'}));data.push(txns.filter(t=>new Date(t.time).toDateString()===d.toDateString()&&(t.status==='paid'||t.status==='gpay')).reduce((s,t)=>s+t.amt,0));}}
+    else if(currentPeriod==='weekly'){for(let i=3;i>=0;i--){let ws=new Date(now);ws.setDate(now.getDate()-(i*7));let we=new Date(ws);we.setDate(ws.getDate()+6);labels.push('W'+(4-i));data.push(txns.filter(t=>{let tt=new Date(t.time);return tt>=ws&&tt<=we&&(t.status==='paid'||t.status==='gpay');}).reduce((s,t)=>s+t.amt,0));}}
+    else{const m=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];for(let i=5;i>=0;i--){let mt=new Date(now);mt.setMonth(now.getMonth()-i);labels.push(m[mt.getMonth()]);data.push(txns.filter(t=>{let tt=new Date(t.time);return tt.getMonth()===mt.getMonth()&&tt.getFullYear()===mt.getFullYear()&&(t.status==='paid'||t.status==='gpay');}).reduce((s,t)=>s+t.amt,0));}}
+    const ctx=document.getElementById('revenueChart')?.getContext('2d');
+    if(ctx){if(chart)chart.destroy();chart=new Chart(ctx,{type:'bar',data:{labels,datasets:[{label:'₹',data,backgroundColor:'#6366f1'}]},options:{responsive:true,plugins:{legend:{display:false}}}});}
+}
+function exportCSV(list){let csv='Player,Screen,Console,Type,Amount,Status,Date\n';list.forEach(t=>{csv+=`${t.name},${t.screen||t.cn||''},${t.segments?t.segments.map(s=>s.consoleHw).join('/'):''},${t.type==='s'?'Snack':'Gaming'},${t.amt},${t.status},${new Date(t.time).toLocaleString()}\n`;});const b=new Blob([csv],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='transactions.csv';a.click();}
+function exportPDF(list){const doc=new jsPDF();doc.text('GenZ Gaming',14,20);doc.autoTable({head:[['Player','Screen','Console','Type','Amount','Status','Date']],body:list.map(t=>[t.name,t.screen||t.cn||'',t.segments?t.segments.map(s=>s.consoleHw).join('/'):'',t.type==='s'?'Snack':'Gaming',`₹${t.amt}`,t.status,new Date(t.time).toLocaleString()]),startY:30,theme:'grid',styles:{fontSize:8},headStyles:{fillColor:[99,102,241]}});doc.save('transactions.pdf');}
+
+// ============ EVENT BINDINGS ============
+document.addEventListener('DOMContentLoaded', function(){
+    // Main events
+    document.getElementById('consoleSelect').onchange=()=>{updateControllerSection();updatePlayerDropdown();updateTimeSlotSelect();updateRateDisplay();};
+    document.getElementById('playerCountSelect').onchange=()=>{updateTimeSlotSelect();updateRateDisplay();};
+    document.getElementById('timeSlotSelect').onchange=updateRateDisplay;
+    document.getElementById('customerType').onchange=updateRateDisplay;
+    document.getElementById('startSessionBtn').onclick=window.startSession;
+    document.getElementById('adminBtn').onclick=()=>{document.getElementById('loginSection').style.display='block';document.getElementById('adminPanel').style.display='none';document.getElementById('adminModal').classList.add('active');};
+    
+    // Switch modal
+    document.getElementById('switchConsoleSelect').onchange=()=>{updateSwitchControllerSection();updateSwitchPlayerDropdown();};
+    document.getElementById('confirmSwitchBtn').onclick=()=>{
+        if(!switchScreen) return;
+        const s=sessions[switchScreen]; const now=Date.now();
+        const curIdx = s.segments.length-1;
+        if(s.segments[curIdx] && !s.segments[curIdx].end) s.segments[curIdx].end = now;
+        const newCons=document.getElementById('switchConsoleSelect').value;
+        const newP=document.getElementById('switchPlayerCount').value;
+        const ctrlIds=getSelectedControllers(document.getElementById('switchControllerChips'));
+        s.segments.push({consoleHw:newCons,players:newP,controllers:ctrlIds,start:now,end:null});
+        saveSessions(); document.getElementById('switchModal').classList.remove('active'); refreshAll();
+    };
+    
+    // Bill modal - FIXED: immediate close, async save
+    document.getElementById('saveBillBtn').onclick=async ()=>{
+        if(!bill || isSavingBill) return;
+        isSavingBill = true;
+        const btn = document.getElementById('saveBillBtn');
+        btn.disabled = true;
+        btn.textContent = 'Saving...';
+        
+        const status=document.querySelector('input[name="ps"]:checked')?.value||'paid';
+        const s=bill.session; const now=Date.now();
+        const screenToDelete = bill.screen;
+        
+        // Finalize segments
+        s.segments.forEach(seg=>{if(!seg.end)seg.end=now;});
+        const txn={id:'t'+Date.now(),name:s.name,screen:screenToDelete,type:'gaming',
+            segments:s.segments.map(seg=>({
+                consoleHw:seg.consoleHw,players:seg.players,controllers:seg.controllers,
+                dur:ft(Math.ceil(((seg.end||now)-seg.start)/1000)),
+                min:Math.ceil(((seg.end||now)-seg.start)/60000)
+            })),amt:bill.total,status,time:Date.now()};
+        
+        // Optimistic UI update: remove session immediately
+        delete sessions[screenToDelete];
+        txns.unshift(txn);
+        
+        // Close modal immediately
+        document.getElementById('billModal').classList.remove('active');
+        
+        try {
+            // Save to Firebase asynchronously
+            await Promise.all([saveSessionsAsync(), saveTxnsAsync()]);
+            toast('Session ended!', false);
+            refreshAll();
+        } catch(e) {
+            toast('Error saving, please check connection!', true);
+            // Rollback UI would be ideal, but for simplicity reload from Firebase
+            refreshAll();
+        }
+        isSavingBill = false;
+        btn.disabled = false;
+        btn.textContent = 'Save & End Session';
+        bill = null;
+    };
+    
+    // Snack sell
+    document.getElementById('multiSnackSellBtn').onclick=()=>{
+        const name=document.getElementById('snackPlayerName').value.trim();
+        if(!name)return toast('Enter name',true);
+        const ids=Object.keys(selectedSnacks).filter(k=>selectedSnacks[k]);
+        if(!ids.length)return toast('Select snacks',true);
+        const qty=parseInt(document.getElementById('multiSnackQty').value)||1;
+        const status=document.getElementById('snackPaymentStatus').value;
+        let total=0,parts=[];
+        ids.forEach(id=>{const sn=S.find(s=>s.id===id);if(sn){total+=sn.price*qty;parts.push(sn.name+' x'+qty);}});
+        txns.unshift({id:'t'+Date.now(),name,cn:parts.join(', '),type:'s',amt:total,status,time:Date.now()});
+        saveTxns(); selectedSnacks={}; updateHomeSnackChips(); document.getElementById('snackPlayerName').value=''; refreshAll();
+    };
+    
+    // Admin login
+    document.getElementById('loginBtn').onclick=()=>{if(document.getElementById('adminPass').value===adminPwd){document.getElementById('loginSection').style.display='none';document.getElementById('adminPanel').style.display='block';renderAdmin();renderTodayAdminTxns();renderAdminTxns();updateChart();}else toast('Wrong password!',true);};
+    document.getElementById('changePassBtn').onclick=()=>{const n=document.getElementById('newPass').value.trim(),c=document.getElementById('confirmPass').value.trim();if(!n||n!==c)return toast('Mismatch',true);adminPwd=n;saveConfig();toast('Password updated');};
+    document.getElementById('resetBtn').onclick=()=>{if(confirm('Delete all?')){configRef.remove();sessionsRef.remove();txnsRef.remove();location.reload();}};
+    
+    // Admin tabs
+    document.querySelectorAll('.tab-btn').forEach(b=>b.onclick=function(){
+        document.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('active'));
+        document.querySelectorAll('.tab-content-inner').forEach(x=>x.classList.remove('active'));
+        this.classList.add('active');
+        const tab=this.dataset.tab;
+        document.getElementById(tab+'Tab').classList.add('active');
+        if(tab==='transactions')renderAdminTxns();
+        if(tab==='todayTxns')renderTodayAdminTxns();
+        if(tab==='dashboard')updateChart();
+    });
+    
+    // Filters
+    document.querySelectorAll('#todayTxnFilter .status-filter-btn').forEach(b=>b.onclick=function(){
+        document.querySelectorAll('#todayTxnFilter .status-filter-btn').forEach(x=>x.classList.remove('active'));
+        this.classList.add('active');
+        todayTxnFilter=this.dataset.todayFilter;
+        renderTodayAdminTxns();
+    });
+    document.querySelectorAll('.admin-txn-filter .status-filter-btn').forEach(b=>{
+        if(b.dataset.adminFilter){
+            b.onclick=function(){
+                document.querySelectorAll('.admin-txn-filter .status-filter-btn').forEach(x=>x.classList.remove('active'));
+                this.classList.add('active');
+                adminTxnFilter=this.dataset.adminFilter;
+                renderAdminTxns();
+            };
+        }
+    });
+    
+    // Graph buttons
+    document.querySelectorAll('.graph-btn').forEach(b=>b.onclick=function(){
+        document.querySelectorAll('.graph-btn').forEach(x=>x.classList.remove('active'));
+        this.classList.add('active');
+        currentPeriod=this.dataset.period;
+        updateChart();
+    });
+    
+    // Export
+    document.getElementById('exportCSV').onclick=()=>exportCSV(txns.filter(t=>{
+        if(adminTxnFilter==='gaming')return t.type!=='s';
+        if(adminTxnFilter==='snacks')return t.type==='s';
+        if(adminTxnFilter==='paid')return t.status==='paid';
+        if(adminTxnFilter==='pending')return t.status==='pending';
+        if(adminTxnFilter==='gpay')return t.status==='gpay';
+        return true;
+    }));
+    document.getElementById('exportPDF').onclick=()=>{
+        const list=txns.filter(t=>{
+            if(adminTxnFilter==='gaming')return t.type!=='s';
+            if(adminTxnFilter==='snacks')return t.type==='s';
+            if(adminTxnFilter==='paid')return t.status==='paid';
+            if(adminTxnFilter==='pending')return t.status==='pending';
+            if(adminTxnFilter==='gpay')return t.status==='gpay';
+            return true;
+        });
+        if(!list.length)return toast('No transactions',true);
+        exportPDF(list);
+    };
+    
+    // Admin add buttons
+    document.getElementById('addScreenBtn').onclick=()=>{const n=document.getElementById('newScreenName').value.trim();if(!n)return toast('Enter name',true);if(screens.includes(n))return toast('Exists',true);screens.push(n);saveConfig();renderAdmin();updateDropdowns();renderScreenGrid();};
+    document.getElementById('addConsoleBtn').onclick=()=>{const n=document.getElementById('newConsoleName').value.trim();if(!n)return toast('Enter name',true);if(consoles.includes(n))return toast('Exists',true);consoles.push(n);TS[n]={};L[n]={};controllers[n]=[];saveConfig();renderAdmin();updateDropdowns();};
+    document.getElementById('addCtrlBtn').onclick=window.addController;
+    document.getElementById('addSnackBtn').onclick=()=>{const n=document.getElementById('snackItemName').value.trim();const p=parseInt(document.getElementById('snackItemPrice').value);if(!n||!p)return toast('Invalid',true);S.push({id:'s'+Date.now(),name:n,price:p});saveConfig();renderAdmin();};
+    document.getElementById('addDiscountBtn').onclick=()=>{const n=document.getElementById('discountName').value.trim();const h=parseFloat(document.getElementById('discountHours').value);const p=parseInt(document.getElementById('discountPercent').value);if(!n||!h||!p)return toast('Fill all',true);D.push({id:'d'+Date.now(),name:n,h,p});saveConfig();renderAdmin();};
+    document.getElementById('adminCtrlConsoleSelect').onchange=function(){currentAdminCtrlConsole=this.value;renderAdminControllerList();};
+    document.getElementById('saveAllRatesBtn').onclick=()=>{document.querySelectorAll('.ts-rate').forEach(inp=>{const cn=inp.dataset.console,pc=inp.dataset.players,min=parseInt(inp.dataset.minutes),rate=parseFloat(inp.value);const slot=TS[cn][pc].find(s=>s.minutes===min);if(slot&&!isNaN(rate)&&rate>=0)slot.rate=rate;});saveConfig();updateDropdowns();toast('Rates saved');};
+    
+    // Logo
+    document.getElementById('uploadLogoBtn').onclick=()=>{
+        const f=document.getElementById('logoFileInput').files[0];
+        if(!f)return toast('Select an image',true);
+        if(f.size>2*1024*1024)return toast('File too large (max 2MB)',true);
+        const r=new FileReader();
+        r.onload=function(e){logoBase64=e.target.result;saveConfig();updateLogoDisplay(logoBase64);toast('Logo uploaded!');document.getElementById('logoFileInput').value='';};
+        r.readAsDataURL(f);
+    };
+    document.getElementById('removeLogoBtn').onclick=()=>{if(!logoBase64)return toast('No logo',true);if(!confirm('Remove?'))return;logoBase64='';saveConfig();updateLogoDisplay('');toast('Logo removed');};
+});
+
+// ============ LOAD DATA ============
+function hideLoadingScreen(){
+    if(!initialLoadDone){
+        initialLoadDone=true;
+        setTimeout(()=>{
+            document.getElementById('loadingScreen').classList.add('hidden');
+            setTimeout(()=>{
+                const ls=document.getElementById('loadingScreen');
+                if(ls)ls.remove();
+            },500);
+        },300);
+    }
+}
+
+function loadDataFromFirebase(){
+    configRef.on('value',(snapshot)=>{
+        const val=snapshot.val();
+        if(val){
+            screens=val.screens||DEF_SCREENS;
+            consoles=val.consoles||DEF_CONSOLE;
+            controllers=val.controllers||DEF_CONTROLLERS;
+            TS=val.TS||DEF_TIME_SLOTS;
+            L=val.L||DEF_LABELS;
+            D=val.discounts||[];
+            P=val.packages||[];
+            S=val.snacks||[];
+            adminPwd=val.password||'1234';
+            logoBase64=val.logoBase64||'';
+        } else {
+            screens=DEF_SCREENS; consoles=DEF_CONSOLE; controllers=DEF_CONTROLLERS;
+            TS=DEF_TIME_SLOTS; L=DEF_LABELS; D=[]; P=[]; S=[]; adminPwd='1234'; logoBase64='';
+            saveConfig();
+        }
+        updateLogoDisplay(logoBase64);
+        updateDropdowns();
+        renderScreenGrid();
+        renderAdmin();
+        updateHomeSnackChips();
+        hideLoadingScreen();
+    });
+    
+    sessionsRef.on('value',(snapshot)=>{
+        sessions=snapshot.val()||{};
+        renderSessions();
+        renderScreenGrid();
+        renderStats();
+        if(currentMainTab === 'timer') renderTimerTab();
+    });
+    
+    txnsRef.on('value',(snapshot)=>{
+        txns=snapshot.val()||[];
+        if(!Array.isArray(txns)) txns=Object.values(txns).sort((a,b)=>b.time-a.time);
+        renderStats();
+        if(document.getElementById('adminPanel')?.style.display==='block'){
+            renderTodayAdminTxns();
+            renderAdminTxns();
+            updateChart();
+        }
+    });
+}
+
+loadDataFromFirebase();
+
+// ============ INTERVAL FOR REAL-TIME UPDATES ============
+setInterval(()=>{
+    const sessionKeys = Object.keys(sessions);
+    if(sessionKeys.length > 0){
+        renderSessions();
+        renderScreenGrid();
+        renderStats();
+        if(currentMainTab === 'timer'){
+            if(sessionKeys.length !== lastSessionCount){
+                renderTimerTab();
+            } else {
+                updateTimerTabDisplays();
+            }
+        }
+    } else {
+        if(currentMainTab === 'timer' && lastSessionCount !== 0){
+            renderTimerTab();
+        }
+        renderSessions();
+        renderScreenGrid();
+        renderStats();
+    }
+}, 1000);
+</script>
+</body>
+</html>
